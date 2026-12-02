@@ -1,0 +1,10 @@
+{
+  "title": "Jose Cruz y Celis",
+  "author": "Jose Cruz y Celis",
+  "description": "Writing on AI safety and alignment.",
+  "url": "https://josecyc.github.io",
+  "links": [
+    {"name": "Report for Duty", "url": "https://reportforduty.si"},
+    {"name": "GitHub", "url": "https://github.com/josecyc"}
+  ]
+}
