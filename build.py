@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build the blog into _site/.
+"""Build the site into _site/.
 
-Posts are Markdown files in posts/, named YYYY-MM-DD-slug.md, each starting with a few lines of
-front matter (title, and optionally summary, lesswrong, eaforum). The build writes a page per post,
+The home page is home.md, with the list of posts put where it says <!-- writing -->. Posts are Markdown files in posts/, named YYYY-MM-DD-slug.md, each starting with a few lines of
+front matter (title, and optionally summary, lesswrong, eaforum, and draft: true to keep a post off
+the site). The browser editor at /admin/ writes these same files. The build writes a page per post,
 the home page, the pages in pages/, a full-text Atom feed (the feed LessWrong's team can import
 posts from), a sitemap and a 404 page. No JavaScript: the pages are plain HTML and one stylesheet.
 
@@ -15,29 +16,50 @@ import html
 import json
 import re
 import shutil
+import unicodedata
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 import markdown
+import yaml
 
 ROOT = Path(__file__).resolve().parent
 EXTENSIONS = ["extra", "sane_lists", "smarty", "toc"]
 CSP = "default-src 'none'; img-src 'self' https: data:; style-src 'self'; base-uri 'none'; form-action 'none'"
-FILENAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$")
+# A post with comments: true also loads giscus (comments kept in this repo's GitHub Discussions).
+CSP_COMMENTS = ("default-src 'none'; img-src 'self' https: data:; style-src 'self' https://giscus.app; "
+                "script-src https://giscus.app; frame-src https://giscus.app; base-uri 'none'; form-action 'none'")
+WRITING = "<!-- writing -->"
+FILENAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December"]
 e = html.escape
 
 
 def front_matter(text):
-    """'---\\nkey: value\\n---\\nbody' -> (dict, body). Values are plain strings."""
+    """'---\\nkey: value\\n---\\nbody' -> (dict, body). Values are plain strings.
+
+    The front matter is read as YAML, every value as text (so a title like "Yes" stays "Yes"), which
+    covers the quoting and line folding the browser editor writes. A hand-written line YAML refuses,
+    such as 'title: Why: a question', is read as everything after the first colon.
+    """
+    text = text.replace("\r\n", "\n")
     if not text.startswith("---\n"):
         return {}, text
     end = text.find("\n---\n", 4)
+    if end < 0 and text.endswith("\n---"):
+        end = len(text) - 4
     if end < 0:
         raise ValueError("the front matter has no closing ---")
+    raw, body = text[4:end], text[end + 5:]
+    try:
+        data = yaml.load(raw, Loader=yaml.BaseLoader) if raw.strip() else {}
+    except yaml.YAMLError:
+        data = None
+    if isinstance(data, dict):
+        return {str(k): v.strip() for k, v in data.items() if isinstance(v, str) and v.strip()}, body
     meta = {}
-    for line in text[4:end].splitlines():
+    for line in raw.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         key, sep, value = line.partition(":")
@@ -47,7 +69,15 @@ def front_matter(text):
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
         meta[key.strip()] = value
-    return meta, text[end + 5:]
+    return meta, body
+
+
+def truthy(value):
+    return (value or "").lower() in ("true", "yes", "on", "1")
+
+
+def is_draft(meta):
+    return truthy(meta.get("draft"))
 
 
 def render(body):
@@ -64,9 +94,15 @@ def first_paragraph(fragment, limit=220):
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
 
+def slug_of(name):
+    """The address a post gets: 'Qué es_v2.0' -> 'que-es-v2-0'."""
+    name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", name).strip("-")
+
+
 def load_post(path, draft=False):
     m = FILENAME.match(path.name)
-    if not m:
+    if not m or not slug_of(m.group(2)):
         raise SystemExit(f"{path}: name posts YYYY-MM-DD-slug.md (lowercase letters, digits and hyphens)")
     try:
         meta, body = front_matter(path.read_text(encoding="utf-8"))
@@ -74,12 +110,20 @@ def load_post(path, draft=False):
         raise SystemExit(f"{path}: {err}")
     if not meta.get("title"):
         raise SystemExit(f"{path}: the front matter needs a title")
-    day = date.fromisoformat(m.group(1))
+    try:
+        day = date.fromisoformat(m.group(1))
+    except ValueError:
+        raise SystemExit(f"{path}: {m.group(1)} is not a date")
+    if meta.get("date"):                          # the browser editor's Date field wins over the file name
+        try:
+            day = date.fromisoformat(meta["date"][:10])
+        except ValueError:
+            pass
     content = render(body)
-    return {"slug": m.group(2), "date": day, "title": meta["title"], "body": body, "html": content,
+    return {"slug": slug_of(m.group(2)), "date": day, "title": meta["title"], "body": body, "html": content,
             "summary": meta.get("summary") or first_paragraph(content), "words": len(plain(content).split()),
-            "lesswrong": meta.get("lesswrong", ""), "eaforum": meta.get("eaforum", ""), "draft": draft,
-            "path": path}
+            "lesswrong": meta.get("lesswrong", ""), "eaforum": meta.get("eaforum", ""),
+            "draft": draft or is_draft(meta), "comments": truthy(meta.get("comments")), "path": path}
 
 
 def load_posts(root, drafts=False):
@@ -90,6 +134,8 @@ def load_posts(root, drafts=False):
     dup = {s for s in slugs if slugs.count(s) > 1}
     if dup:
         raise SystemExit(f"two posts share the address /{sorted(dup)[0]}/")
+    if not drafts:
+        posts = [p for p in posts if not p["draft"]]
     return sorted(posts, key=lambda p: (p["date"], p["slug"]), reverse=True)
 
 
@@ -102,16 +148,22 @@ def absolute(fragment, base):
     return re.sub(r'(href|src)="/(?!/)', rf'\1="{base}/', fragment)
 
 
-def page(site, *, title, body, path, description="", kind="website", extra_head=""):
+def month(d):
+    return f"{MONTHS[d.month - 1]} {d.year}"
+
+
+def page(site, *, title, body, path, description="", kind="website", extra_head="", home=False, csp=CSP):
     url = site["url"] + path
     full = title if title == site["title"] else f"{title} · {site['title']}"
     description = description or site["description"]
-    links = "".join(f' · <a href="{e(link["url"])}">{e(link["name"])}</a>' for link in site.get("links", []))
+    nav = "" if home else f"""  <p class="nav"><a href="/">{e(site['title'])}</a> · <a href="/about/">About</a> · <a href="/feed.xml">RSS</a></p>
+  <hr>
+"""
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="{CSP}">
+  <meta http-equiv="Content-Security-Policy" content="{csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{e(full)}</title>
   <meta name="description" content="{e(description)}">
@@ -128,15 +180,12 @@ def page(site, *, title, body, path, description="", kind="website", extra_head=
   <meta name="twitter:card" content="summary">{extra_head}
 </head>
 <body>
-  <header class="top">
-    <a class="name" href="/">{e(site['title'])}</a>
-    <nav aria-label="Site"><a href="/about/">About</a> <a href="/feed.xml">RSS</a></nav>
-  </header>
-  <main id="main">
+{nav}  <main id="main">
 {body}
   </main>
   <footer class="foot">
-    <p>{e(site['author'])}{links} · <a href="/feed.xml">Subscribe by RSS</a></p>
+    <hr>
+    <p>Last updated {e(site['updated'])}.</p>
   </footer>
 </body>
 </html>
@@ -151,32 +200,48 @@ def post_page(site, p):
         links = " and ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in elsewhere)
         discuss = f'\n    <p class="discuss">Comments and discussion are on {links}.</p>'
     flag = '<p class="draft-flag">Draft: only on your computer, not published.</p>\n    ' if p["draft"] else ""
+    comments, csp = "", CSP
+    g = site.get("giscus")
+    if p["comments"] and g:
+        comments = f"""
+    <section class="comments" id="comments">
+    <h2>Comments</h2>
+    <script src="https://giscus.app/client.js" data-repo="{e(g['repo'])}" data-repo-id="{e(g['repo_id'])}"
+      data-category="{e(g['category'])}" data-category-id="{e(g['category_id'])}" data-mapping="pathname"
+      data-strict="1" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="bottom"
+      data-theme="light" data-lang="en" data-loading="lazy" crossorigin="anonymous" async></script>
+    <noscript><p>The comments need JavaScript.</p></noscript>
+    </section>"""
+        csp = CSP_COMMENTS
     body = f"""    <article class="post">
     {flag}<h1>{e(p['title'])}</h1>
     <p class="meta"><time datetime="{p['date'].isoformat()}">{long_date(p['date'])}</time> · {minutes} min read</p>
     {p['html']}{discuss}
-    </article>"""
+    </article>{comments}"""
     head = f'\n  <meta property="article:published_time" content="{p["date"].isoformat()}">'
     return page(site, title=p["title"], body=body, path=f"/{p['slug']}/", description=p["summary"], kind="article",
-                extra_head=head)
+                extra_head=head, csp=csp)
 
 
-def home_page(site, posts):
+def home_page(site, posts, root):
+    """home.md, with the list of posts where it says <!-- writing -->."""
+    source = root / "home.md"
+    text = source.read_text(encoding="utf-8")
+    if text.count(WRITING) != 1:
+        raise SystemExit(f"{source}: put {WRITING} once, on its own line, where the list of posts goes")
     if posts:
-        items = "\n".join(f"""      <li>
-        <a class="title" href="/{p['slug']}/">{e(p['title'])}</a>{' <span class="draft-flag">draft</span>' if p['draft'] else ''}
-        <time datetime="{p['date'].isoformat()}">{long_date(p['date'])}</time>
-        <p>{e(p['summary'])}</p>
-      </li>""" for p in posts)
-        listing = f'    <ul class="posts">\n{items}\n    </ul>'
+        items = "\n".join(
+            f'  <li><a href="/{p["slug"]}/">{e(p["title"])}</a> <span class="date">({month(p["date"])})</span>'
+            + (' <span class="draft-flag">draft</span>' if p["draft"] else "") + "</li>" for p in posts)
+        listing = f'<ul class="posts">\n{items}\n</ul>'
     else:
-        listing = '    <p class="empty">Nothing published yet. <a href="/feed.xml">Subscribe by RSS</a> to get the first post.</p>'
-    body = f"""    <section class="intro">
-      <h1>{e(site['title'])}</h1>
-      <p>{e(site['description'])}</p>
-    </section>
-{listing}"""
-    return page(site, title=site["title"], body=body, path="/")
+        listing = '<p class="empty">Nothing published here yet. <a href="/feed.xml">Subscribe by RSS</a> to get the first post.</p>'
+    meta, body = front_matter(text)
+    body = render(body)
+    if body.count(WRITING) != 1:
+        raise SystemExit(f"{source}: keep {WRITING} on a line of its own, with blank lines around it")
+    body = body.replace(WRITING, listing)
+    return page(site, title=site["title"], body=body, path="/", description=meta.get("summary", ""), home=True)
 
 
 def feed(site, posts, built):
@@ -210,20 +275,20 @@ def build(root=ROOT, out=None, drafts=False):
     out = Path(out) if out else root / "_site"
     site = json.loads((root / "site.json").read_text(encoding="utf-8"))
     site["url"] = site["url"].rstrip("/")
+    built = datetime.now(timezone.utc)
+    site["updated"] = month(built)
     posts = load_posts(root, drafts)
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    for f in (root / "static").iterdir():
-        if f.is_file():
-            shutil.copy2(f, out / f.name)
+    shutil.copytree(root / "static", out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".DS_Store"))
 
     def write(rel, text):
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
 
-    write("index.html", home_page(site, posts))
+    write("index.html", home_page(site, posts, root))
     for p in posts:
         write(f"{p['slug']}/index.html", post_page(site, p))
     paths = ["/"] + [f"/{p['slug']}/" for p in posts if not p["draft"]]
@@ -235,11 +300,11 @@ def build(root=ROOT, out=None, drafts=False):
                                          body=f'    <article class="post">\n    {render(body)}\n    </article>'))
         paths.append(f"/{slug}/")
     write("404.html", page(site, title="Not found", path="/404.html",
-                           body='    <h1>Not found</h1>\n    <p>Nothing lives at this address. <a href="/">Back to the posts</a>.</p>'))
-    write("feed.xml", feed(site, posts, datetime.now(timezone.utc)))
+                           body='    <h1>Not found</h1>\n    <p>Nothing lives at this address. <a href="/">Back to the home page</a>.</p>'))
+    write("feed.xml", feed(site, posts, built))
     write("sitemap.xml", '<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + "".join(f"  <url><loc>{site['url']}{p}</loc></url>\n" for p in paths) + "</urlset>\n")
-    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {site['url']}/sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: {site['url']}/sitemap.xml\n")
     (out / ".nojekyll").write_text("")
     return posts
 

@@ -1,0 +1,56 @@
+# The browser editor at https://josecyc.github.io/admin/ (Sveltia CMS). It reads and writes the
+# Markdown files in this repo through GitHub; every published change is a commit to main, which
+# rebuilds the site. Sign in with a GitHub token limited to this repo (Contents and Pull requests:
+# read and write). See README.md, "Writing in the browser".
+backend:
+  name: github
+  repo: josecyc/josecyc.github.io
+  branch: main
+
+site_url: https://josecyc.github.io
+display_url: https://josecyc.github.io
+
+# Images added in the editor go to static/media/ and are served at /media/.
+media_folder: static/media
+public_folder: /media
+
+# Post addresses: plain lowercase letters, digits and hyphens ("qué es" -> "que-es").
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: "-"
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: posts
+    label: Posts
+    label_singular: Post
+    folder: posts
+    extension: md
+    create: true
+    # Drafts live on their own branch until you press Publish, so the site only shows finished posts.
+    publish_mode: editorial_workflow
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{title}} ({{date}})"
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: date, label: Date, widget: datetime, type: date, hint: "The date shown on the post. Set it to the day you publish." }
+      - { name: summary, label: Summary, widget: string, required: false, hint: "One sentence for link previews and the feed. Leave empty to use the first paragraph." }
+      - { name: lesswrong, label: LessWrong address, widget: string, type: url, required: false, hint: "Once cross-posted. The post then sends readers to the discussion there." }
+      - { name: eaforum, label: EA Forum address, widget: string, type: url, required: false }
+      - { name: comments, label: Comments, widget: boolean, default: false, required: false, hint: "Show a comment box under the post (giscus: readers sign in with GitHub)." }
+      - { name: body, label: Body, widget: markdown }
+
+  - name: pages
+    label: Pages
+    files:
+      - name: about
+        label: About
+        file: pages/about.md
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: Summary, widget: string, required: false }
+          - { name: body, label: Body, widget: markdown }

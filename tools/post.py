@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from build import FILENAME, front_matter  # noqa: E402
+from build import FILENAME, front_matter, is_draft, slug_of  # noqa: E402
 
 PLACEHOLDER = re.compile(r"\[Your [^\]]*\]|\bTODO\b|\bTK\b")
 TEMPLATE = """---
@@ -41,7 +41,7 @@ def slugify(title):
 
 
 def find(folder, slug):
-    hits = [p for p in folder.glob("*.md") if (m := FILENAME.match(p.name)) and m.group(2) == slug]
+    hits = [p for p in folder.glob("*.md") if (m := FILENAME.match(p.name)) and slug_of(m.group(2)) == slug]
     return hits[0] if hits else None
 
 
@@ -79,6 +79,8 @@ def crosspost(slug, root=ROOT):
     site = json.loads((root / "site.json").read_text(encoding="utf-8"))
     base = site["url"].rstrip("/")
     meta, body = front_matter(src.read_text(encoding="utf-8"))
+    if is_draft(meta):
+        raise SystemExit(f"{src.name} is marked draft: true, so it is not on the site yet; publish it first")
     body = re.sub(r"\]\(/(?!/)", f"]({base}/", body)                 # [text](/path)
     body = re.sub(r'(href|src)="/(?!/)', rf'\1="{base}/', body)       # raw HTML
     body = re.sub(r"^(\[[^\]]+\]:\s*)/(?!/)", rf"\1{base}/", body, flags=re.M)  # [ref]: /path

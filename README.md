@@ -3,7 +3,32 @@
 Jose Cruz y Celis's blog, at https://josecyc.github.io. Posts are Markdown files; GitHub builds the
 site on every push to `main` (`.github/workflows/publish.yml`) and puts it on GitHub Pages.
 
-## Writing a post
+## Writing in the browser
+
+Open https://josecyc.github.io/admin/. It is [Sveltia CMS](https://sveltiacms.app): an editor that
+saves the same Markdown files below straight into this repo on GitHub.
+
+**Once per browser, sign in with a token that can only touch this repo.** On GitHub: Settings →
+Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under
+Repository access pick *Only select repositories* → `josecyc.github.io`, and under Permissions set
+**Contents** and **Pull requests** to *Read and write*. On the editor's sign-in screen choose
+**Sign In with Token** and paste it. (The "Sign in with GitHub" button needs a login server this site
+doesn't have.) The browser remembers the token.
+
+**Writing:** Posts → New Post. Fill in the title and date, then write. **Save** keeps it as a draft
+on its own branch: nothing changes on the site. **Publish** puts it on `main`, and the site updates
+in about a minute. Pictures you add go to `static/media/`. For footnotes (`[^1]`) and tables, switch
+the body to Markdown mode. The About page is under Pages; the home page is `home.md` (edit it on
+GitHub or here).
+
+Drafts are not on the site, but the repo is public, so anyone browsing it on GitHub can find them.
+For a draft nobody should see, use `tools/post.py new` below, which keeps it on your computer.
+
+**Offline:** run `.venv/bin/python build.py --serve`, open http://localhost:8000/admin/ in Chrome,
+choose **Work with Local Repository** and pick this folder. Edits are saved into the folder; commit
+and push as usual.
+
+## Writing a post on your computer
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
@@ -51,10 +76,11 @@ edited goes in an "LLM content block", and new accounts face a stricter rule.
 
 | File | What it does |
 |---|---|
-| `site.json` | the title, author, description and footer links |
-| `posts/` | published posts, `YYYY-MM-DD-slug.md`, each at `/slug/` |
+| `home.md` | the home page: who you are, links, projects. The list of posts goes where it says `<!-- writing -->` |
+| `site.json` | the title, author and description (for link previews and the feed) |
+| `posts/` | posts, `YYYY-MM-DD-slug.md`, each at `/slug/`; `draft: true` in the front matter keeps one off the site |
 | `pages/about.md` | the About page |
-| `static/` | the stylesheet and icon, copied as they are |
+| `static/` | the stylesheet (plain 1990s HTML look), icon, pictures (`media/`) and the browser editor (`admin/`), copied as they are |
 | `build.py` | writes `_site/`: pages, home, `feed.xml`, `sitemap.xml`, `404.html` |
 | `tools/post.py` | new, publish and crosspost |
 | `tests/` | `python -m unittest discover tests` (GitHub runs them before publishing) |

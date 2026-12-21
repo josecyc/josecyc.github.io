@@ -36,7 +36,7 @@ Old stories already asked whom a made being should serve.[^1] See [the about pag
 class Blog(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        for name in ("site.json", "static", "pages"):
+        for name in ("site.json", "home.md", "static", "pages"):
             src = ROOT / name
             (shutil.copytree if src.is_dir() else shutil.copy2)(src, self.tmp / name)
         (self.tmp / "posts").mkdir()
@@ -59,8 +59,12 @@ class Blog(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://josecyc.github.io/aligned-to-what/">', page)
         self.assertNotIn("<script", page)
         home = (self.out / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/aligned-to-what/"', home)
-        self.assertIn("A test post.", home)
+        self.assertIn('<li><a href="/aligned-to-what/">Aligned to &quot;what&quot;?</a> <span class="date">(December 2026)</span></li>', home)
+        self.assertNotIn("<!-- writing -->", home)
+        self.assertIn('<h1 id="jose-cruz-y-celis">Jose Cruz y Celis</h1>', home)   # home.md's own heading
+        self.assertNotIn('class="nav"', home)
+        self.assertIn('class="nav"', page)
+        self.assertIn("Last updated ", page)
         for f in ("about/index.html", "404.html", "style.css", "favicon.svg", "sitemap.xml", "robots.txt", ".nojekyll"):
             self.assertTrue((self.out / f).exists(), f)
 
@@ -89,8 +93,62 @@ class Blog(unittest.TestCase):
     def test_empty_blog_builds(self):
         (self.tmp / "posts" / "2026-12-03-aligned-to-what.md").unlink()
         build.build(self.tmp, self.out)
-        self.assertIn("Nothing published yet", (self.out / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("Nothing published here yet", (self.out / "index.html").read_text(encoding="utf-8"))
         ET.parse(self.out / "feed.xml")
+
+    def test_posts_written_in_the_browser_editor(self):
+        # Sveltia CMS quotes and folds YAML, adds a Date field, and may leave odd characters in a name
+        (self.tmp / "posts" / "2026-12-08-Yes_v2.0.md").write_text(
+            "---\ntitle: 'Yes: a question'\ndate: 2026-12-09\nsummary: >-\n  A summary long enough that the editor\n"
+            "  folds it over two lines.\n---\nBody.\n", encoding="utf-8")
+        (self.tmp / "posts" / "2026-12-10-hand-written.md").write_text(
+            "---\ntitle: Why: a question\n---\nBody.\n", encoding="utf-8")
+        build.build(self.tmp, self.out)
+        page = (self.out / "yes-v2-0" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<h1>Yes: a question</h1>", page)
+        self.assertIn("9 December 2026", page)
+        self.assertIn("A summary long enough that the editor folds it over two lines.", page)
+        self.assertIn("<h1>Why: a question</h1>", (self.out / "hand-written" / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(build.front_matter("---\ntitle: Yes\n---\n")[0]["title"], "Yes")   # not a boolean
+
+    def test_draft_flag_keeps_a_post_off_the_site(self):
+        (self.tmp / "posts" / "2026-12-11-half-done.md").write_text(
+            "---\ntitle: Half done\ndraft: true\n---\nNot yet.\n", encoding="utf-8")
+        build.build(self.tmp, self.out)
+        self.assertFalse((self.out / "half-done").exists())
+        for f in ("index.html", "feed.xml", "sitemap.xml"):
+            self.assertNotIn("half-done", (self.out / f).read_text(encoding="utf-8"), f)
+        with self.assertRaises(SystemExit):
+            post.crosspost("half-done", self.tmp)
+
+    def test_browser_editor_is_published(self):
+        build.build(self.tmp, self.out)
+        self.assertIn("sveltia-cms.js", (self.out / "admin" / "index.html").read_text(encoding="utf-8"))
+        config = build.yaml.safe_load((self.out / "admin" / "config.yml").read_text(encoding="utf-8"))
+        self.assertEqual(config["backend"]["repo"], "josecyc/josecyc.github.io")
+        posts = next(c for c in config["collections"] if c["name"] == "posts")
+        self.assertEqual(posts["folder"], "posts")
+        self.assertEqual(posts["slug"], "{{year}}-{{month}}-{{day}}-{{slug}}")
+        self.assertIn("Disallow: /admin/", (self.out / "robots.txt").read_text(encoding="utf-8"))
+
+    def test_comments_only_where_asked(self):
+        build.build(self.tmp, self.out)
+        plain = (self.out / "aligned-to-what" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("giscus", plain)
+        self.assertIn(build.CSP, plain)
+        (self.tmp / "posts" / "2026-12-12-talk.md").write_text("---\ntitle: Talk\ncomments: true\n---\nHi.\n", encoding="utf-8")
+        build.build(self.tmp, self.out)
+        page = (self.out / "talk" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('src="https://giscus.app/client.js"', page)
+        self.assertIn('data-repo-id="R_kgDOWEzKEA"', page)
+        self.assertIn(build.CSP_COMMENTS, page)
+        self.assertNotIn("giscus", (self.out / "index.html").read_text(encoding="utf-8"))
+
+    def test_home_needs_the_writing_marker(self):
+        home = self.tmp / "home.md"
+        home.write_text(home.read_text(encoding="utf-8").replace("<!-- writing -->", ""), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            build.build(self.tmp, self.out)
 
     def test_bad_names_and_front_matter_are_refused(self):
         (self.tmp / "posts" / "Hello World.md").write_text("---\ntitle: x\n---\n", encoding="utf-8")
