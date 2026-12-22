@@ -34,6 +34,6 @@ Right now I'm working on AI alignment and building [AI Race](https://ai-race-204
 
 ### Other
 
-- I traveled the world for two years, surfing and wanting to see it before the singularity.
+- I traveled the world for two years, 2024 and 2025, surfing and wanting to see it before the singularity.
 - I've led climbing expeditions to Aconcagua, Denali and other mountains in the Americas.
 - I speak Spanish, English and some German.

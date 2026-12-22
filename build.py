@@ -81,7 +81,26 @@ def is_draft(meta):
 
 
 def render(body):
-    return markdown.markdown(body, extensions=EXTENSIONS, output_format="html")
+    # The browser editor's rich-text mode rewrites "[^1]:" as "[^1&#93;:"; put footnote marks back.
+    body = re.sub(r"\\?\[\^([\w-]+)(?:&#93;|\\?\])", r"[^\1]", body)
+    return markdown.markdown(body, extensions=EXTENSIONS, output_format="html",
+                             extension_configs={"extra": {"footnotes": {"SUPERSCRIPT_TEXT": "[{}]"}}})
+
+
+def hover_notes(content):
+    """Show each footnote in a card when the reader points at its number, with CSS alone. The list at the
+    end of the post stays, for phones, feed readers and print."""
+    main, mark, notes = content.partition('<div class="footnote">')
+    cards = {}
+    for key, note in re.findall(r'<li id="fn:([^"]+)">\s*(.*?)\s*</li>(?=\s*(?:<li id="fn:|</ol>\s*</div>))', notes, re.S):
+        note = re.sub(r'(?:&#160;|\s)*<a class="footnote-backref".*?</a>', "", note, flags=re.S)
+        note = note.replace("<p>", '<span class="par">').replace("</p>", "</span>")
+        if not re.search(r"<(?:ul|ol|pre|table|blockquote|div|h[1-6])\b", note):    # a card sits inside a paragraph
+            cards[key] = f'<span class="card">{note}</span>'
+    main = re.sub(r'<sup id="fnref\d*:([^"]+)">.*?</sup>',
+                  lambda m: f'<span class="note">{m.group(0)}{cards[m.group(1)]}</span>' if m.group(1) in cards else m.group(0),
+                  main, flags=re.S)
+    return main + mark + notes
 
 
 def plain(fragment):
@@ -216,7 +235,7 @@ def post_page(site, p):
     body = f"""    <article class="post">
     {flag}<h1>{e(p['title'])}</h1>
     <p class="meta"><time datetime="{p['date'].isoformat()}">{long_date(p['date'])}</time> · {minutes} min read</p>
-    {p['html']}{discuss}
+    {hover_notes(p['html'])}{discuss}
     </article>{comments}"""
     head = f'\n  <meta property="article:published_time" content="{p["date"].isoformat()}">'
     return page(site, title=p["title"], body=body, path=f"/{p['slug']}/", description=p["summary"], kind="article",
@@ -297,7 +316,7 @@ def build(root=ROOT, out=None, drafts=False):
         slug = path.stem
         title = meta.get("title", slug.title())
         write(f"{slug}/index.html", page(site, title=title, path=f"/{slug}/", description=meta.get("summary", ""),
-                                         body=f'    <article class="post">\n    {render(body)}\n    </article>'))
+                                         body=f'    <article class="post">\n    {hover_notes(render(body))}\n    </article>'))
         paths.append(f"/{slug}/")
     write("404.html", page(site, title="Not found", path="/404.html",
                            body='    <h1>Not found</h1>\n    <p>Nothing lives at this address. <a href="/">Back to the home page</a>.</p>'))

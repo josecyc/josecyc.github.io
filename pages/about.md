@@ -10,7 +10,7 @@ It became clear to me that superintelligence was the most important risk we face
 
 I led engineering as CTO of a biomedical device startup, and for the past three years I have built trading systems where much of the code is now written by AI agents working on their own for hours. I can't read everything they write, so we built systems and agents that review their work and catch problems before anything goes live, because real money is on the line.
 
-I traveled the world for two years, surfing and wanting to see it before the singularity.
+I traveled the world for two years, 2024 and 2025, surfing and wanting to see it before the singularity.
 
 I am also interested in philosophy and its importance to the new world and the minds we are creating. I am a practicing Catholic, and I believe we will need a guiding moral and spiritual light to navigate the years to come.
 

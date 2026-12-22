@@ -134,6 +134,18 @@ class Blog(unittest.TestCase):
         self.assertEqual((draft["widget"], draft["default"]), ("boolean", False))
         self.assertIn("Disallow: /admin/", (self.out / "robots.txt").read_text(encoding="utf-8"))
 
+    def test_footnotes_open_in_a_card(self):
+        (self.tmp / "posts" / "2026-12-05-notes.md").write_text(
+            "---\ntitle: Notes\n---\nOne.[^a] Two.[^b&#93; Three.[^list]\n\n[^a&#93;: **Rule:** see [this](https://example.com/a_b).\n\n"
+            "[^b]: Plain.\n\n[^list]: Items:\n\n    - x\n", encoding="utf-8")
+        build.build(self.tmp, self.out)
+        page = (self.out / "notes" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<span class="card"><span class="par"><strong>Rule:</strong> see <a href="https://example.com/a_b">this</a>.</span></span>', page)
+        self.assertEqual(page.count('class="card"'), 2)             # a note with a list stays a plain footnote
+        self.assertEqual(page.count("footnote-backref"), 3)         # the list at the end keeps all of them
+        self.assertNotIn("&#93;", page)
+        self.assertNotIn('class="card"', (self.out / "feed.xml").read_text(encoding="utf-8").replace("&quot;", '"'))
+
     def test_comments_only_where_asked(self):
         build.build(self.tmp, self.out)
         plain = (self.out / "aligned-to-what" / "index.html").read_text(encoding="utf-8")

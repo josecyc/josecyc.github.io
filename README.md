@@ -43,7 +43,8 @@ git add posts && git commit -m "A title" && git push  # online in about a minute
 `drafts/` is never committed (it is in `.gitignore`), so drafts stay on your computer. Publishing
 refuses a draft that still has a placeholder such as `[Your opening paragraph]` or `TODO`.
 
-A post starts with front matter, then Markdown (footnotes with `[^1]`, tables, images). Don't
+A post starts with front matter, then Markdown (footnotes with `[^1]`, tables, images). Footnotes also
+open in a card when a reader points at the number. Don't
 repeat the title as a `#` heading; the page adds it.
 
 ```markdown
