@@ -1,6 +1,6 @@
 ---
 title: Predictions for 2027
-date: ''
+date: 2026-12-22
 summary: What I expect from AI, markets, politics and society next year.
 comments: false
 ---
