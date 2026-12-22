@@ -1,6 +1,8 @@
 ---
 title: Predictions for 2027
+date: ''
 summary: What I expect from AI, markets, politics and society next year.
+comments: false
 ---
 
 What I expect to happen in 2027. Where there's a number, it's my probability.
@@ -27,7 +29,7 @@ What I expect to happen in 2027. Where there's a number, it's my probability.
 - Nvidia's moat will increasingly erode: AI will design better chips and racks, and write a better implementation on GPUs than CUDA.
 - Memory companies with manufacturing capacity will keep performing well. Optics as well.
 - Real interest rates will go up and long-term bonds will lose value.
-- The real estate premium for being near work opportunities will erode, and so will the value of construction. Land value increases, and so does the value of living close to friends.
+- The real estate premium for being near work opportunities will erode, and so will the value of its construction. Land value increases, and so does the value of living close to friends.
 
 ## Politics and safety
 
@@ -35,7 +37,7 @@ What I expect to happen in 2027. Where there's a number, it's my probability.
 - The CCP will get uneasy with superintelligence (SI). They won't want to lose control.
 - The first serious talks about setting up a slow zone will start.
 - **90%:** we get a bigger warning shot. Hugging Face was our Trinity Test; we will get our Nagasaki or Chernobyl, such as an entire city in a blackout or bank accounts going to zero.
-- Tensions will rise, and we will see the first assassination attempt on an AI leader, or an assassination.
+- Tensions will rise with threats and violence against people building AI becoming a serious problem. AI leaders will need the kind of security that heads of state have.
 - Protests to ban recursive self-improvement (RSI) grow by 500% or more.
 - A slowdown, a ban on SI or RSI, or a pause takes political center stage, mainly in the US. That plus universal basic income is what politicians mainly campaign on.
 
