@@ -129,6 +129,9 @@ class Blog(unittest.TestCase):
         posts = next(c for c in config["collections"] if c["name"] == "posts")
         self.assertEqual(posts["folder"], "posts")
         self.assertEqual(posts["slug"], "{{year}}-{{month}}-{{day}}-{{slug}}")
+        self.assertNotIn("publish_mode", {**config, **posts})    # Save goes straight to main
+        draft = next(f for f in posts["fields"] if f["name"] == "draft")
+        self.assertEqual((draft["widget"], draft["default"]), ("boolean", False))
         self.assertIn("Disallow: /admin/", (self.out / "robots.txt").read_text(encoding="utf-8"))
 
     def test_comments_only_where_asked(self):

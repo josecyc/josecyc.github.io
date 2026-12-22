@@ -11,13 +11,14 @@ saves the same Markdown files below straight into this repo on GitHub.
 **Once per browser, sign in with a token that can only touch this repo.** On GitHub: Settings →
 Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under
 Repository access pick *Only select repositories* → `josecyc.github.io`, and under Permissions set
-**Contents** and **Pull requests** to *Read and write*. On the editor's sign-in screen choose
+**Contents** to *Read and write*. On the editor's sign-in screen choose
 **Sign In Using Access Token** and paste it. (The "Sign in with GitHub" button needs a login server this site
 doesn't have.) The browser remembers the token.
 
-**Writing:** Posts → New Post. Fill in the title and date, then write. **Save** keeps it as a draft
-on its own branch: nothing changes on the site. **Publish** puts it on `main`, and the site updates
-in about a minute. Pictures you add go to `static/media/`. For footnotes (`[^1]`) and tables, switch
+**Writing:** Posts → New Post. Fill in the title and date, then write. **Save** publishes:
+it commits to `main`, and the site updates in about a minute. To save something unfinished, switch
+**Draft** on first; switch it off and save again to publish. Switching Draft on for a post that is
+already online takes it off the site. Pictures you add go to `static/media/`. For footnotes (`[^1]`) and tables, switch
 the body to Markdown mode. The About page is under Pages; the home page is `home.md` (edit it on
 GitHub or here).
 

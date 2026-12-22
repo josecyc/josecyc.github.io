@@ -1,7 +1,6 @@
 # The browser editor at https://josecyc.github.io/admin/ (Sveltia CMS). It reads and writes the
-# Markdown files in this repo through GitHub; every published change is a commit to main, which
-# rebuilds the site. Sign in with a GitHub token limited to this repo (Contents and Pull requests:
-# read and write). See README.md, "Writing in the browser".
+# Markdown files in this repo through GitHub; every save is a commit to main, which rebuilds the
+# site. Sign in with a GitHub token limited to this repo (Contents: read and write). See README.md, "Writing in the browser".
 backend:
   name: github
   repo: josecyc/josecyc.github.io
@@ -30,14 +29,14 @@ collections:
     folder: posts
     extension: md
     create: true
-    # Drafts live on their own branch until you press Publish, so the site only shows finished posts.
-    publish_mode: editorial_workflow
+    # Save publishes right away. A post with Draft switched on is saved but stays off the site.
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
     summary: "{{title}} ({{date}})"
     sortable_fields: [date, title]
     fields:
       - { name: title, label: Title, widget: string }
       - { name: date, label: Date, widget: datetime, type: date, hint: "The date shown on the post. Set it to the day you publish." }
+      - { name: draft, label: Draft, widget: boolean, default: false, required: false, hint: "On: Save keeps this post off the site. Off: Save puts it online in about a minute." }
       - { name: summary, label: Summary, widget: string, required: false, hint: "One sentence for link previews and the feed. Leave empty to use the first paragraph." }
       - { name: lesswrong, label: LessWrong address, widget: string, type: url, required: false, hint: "Once cross-posted. The post then sends readers to the discussion there." }
       - { name: eaforum, label: EA Forum address, widget: string, type: url, required: false }
