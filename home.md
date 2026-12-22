@@ -17,7 +17,7 @@ Earlier, on Medium: [A paradigm shift in sustainability](https://medium.com/@jcr
 ### Projects
 
 - [Report for Duty](https://reportforduty.si): what AI safety needs and who is doing what
-- AI Race: a simulator and strategy game of the AI compute buildout, built on a 25-stage supply-chain model
+- [AI Race](https://ai-race-2046.vercel.app/): a simulator and strategy game of the AI compute buildout, built on a 25-stage supply-chain model
 - Therabot (2023): a GPT-4 service that turns couples' chat histories into relationship reports. I built the anonymization, chunking and report pipeline
 - [Neurotron](https://github.com/josecyc/Neurotron) (2019): real-time 3D hand pose from forearm muscle signals (sEMG) with a recurrent network. I led a team of three
 
