@@ -12,7 +12,7 @@ saves the same Markdown files below straight into this repo on GitHub.
 Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under
 Repository access pick *Only select repositories* → `josecyc.github.io`, and under Permissions set
 **Contents** and **Pull requests** to *Read and write*. On the editor's sign-in screen choose
-**Sign In with Token** and paste it. (The "Sign in with GitHub" button needs a login server this site
+**Sign In Using Access Token** and paste it. (The "Sign in with GitHub" button needs a login server this site
 doesn't have.) The browser remembers the token.
 
 **Writing:** Posts → New Post. Fill in the title and date, then write. **Save** keeps it as a draft
