@@ -4,7 +4,7 @@ Engineer and technical founder. I've done machine learning on physiological sign
 
 Right now I'm building [Report for Duty](https://reportforduty.si), a map of what AI safety needs, who is working on each part, and missions an AI agent can take, checked before they count.
 
-[About](/about/) · [GitHub](https://github.com/josecyc) · [LessWrong](https://www.lesswrong.com/users/jose-miguel-cruz-y-celis) · [Email](mailto:jcruzycelis@gmail.com) · [RSS](/feed.xml)
+[About](/about/) · [GitHub](https://github.com/josecyc) · [Twitter](https://x.com/josecyc) · [LessWrong](https://www.lesswrong.com/users/jose-miguel-cruz-y-celis) · [Email](mailto:jcruzycelis@gmail.com) · [RSS](/feed.xml)
 
 ---
 
@@ -12,7 +12,16 @@ Right now I'm building [Report for Duty](https://reportforduty.si), a map of wha
 
 <!-- writing -->
 
-Earlier, on Medium: [A paradigm shift in sustainability](https://medium.com/@jcruzycelis/a-paradigm-shift-in-sustainability-eb8d510ab785)
+On LessWrong:
+
+- [A paradigm shift in sustainability](https://www.lesswrong.com/posts/HDdugMsjsiuqcWEiA/a-paradigm-shift-in-sustainability) <span class="date">(January 2024, also on [Medium](https://medium.com/@jcruzycelis/a-paradigm-shift-in-sustainability-eb8d510ab785))</span>
+- [Data and "tokens" a 30 year old human "trains" on](https://www.lesswrong.com/posts/ftEvHLAXia8Cm9W5a/data-and-tokens-a-30-year-old-human-trains-on) <span class="date">(May 2023)</span>
+- [Anatomy of change](https://www.lesswrong.com/posts/dEXsgfzgxF2uzgCJy/anatomy-of-change) <span class="date">(October 2022)</span>
+
+On Medium:
+
+- [Neurosleeve](https://medium.com/@jcruzycelis/neurosleeve-b31fb6aa751f) <span class="date">(April 2019)</span>
+- [Solar PV innovation from first principles](https://medium.com/@jcruzycelis/solar-pv-innovation-from-first-principles-6e06f84ef34a) <span class="date">(March 2018)</span>
 
 ### Projects
 
